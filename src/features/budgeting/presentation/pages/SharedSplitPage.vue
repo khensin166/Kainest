@@ -215,17 +215,18 @@ const blastWhatsApp = async () => {
   
   isBlasting.value = true;
   try {
-    // Gunakan apiClient agar credentials (cookies better-auth) otomatis disertakan
+    // Gunakan apiClient agar credentials (cookies better-auth) otomatis disertakan.
+    // Kirim sessionId saja — backend akan memverifikasi kepemilikan & menyusun isi pesan dari DB.
     await apiClient.post('/split/blast', {
+      sessionId: splitId,
       targetPhone: blastPhone.value,
-      message: formattedSummaryText.value
     });
     
     notify.success("Berhasil! Pesan tagihan & link promo Kainest telah diblast via GOWA.");
     showBlastModal.value = false;
   } catch (err) {
     console.error("Gagal blast:", err);
-    notify.error("Gagal mengirim WhatsApp. Pastikan Anda sudah login dan bot GOWA aktif.");
+    notify.error(err.response?.data?.error || "Gagal mengirim WhatsApp. Pastikan Anda sudah login dan bot GOWA aktif.");
   } finally {
     isBlasting.value = false;
   }

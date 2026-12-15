@@ -28,10 +28,8 @@ export async function customUploader(file) {
     formData.append("timestamp", signData.timestamp);
     formData.append("signature", signData.signature);
     
-    // PENTING: Jika backend tanda tangan menyertakan folder, kita WAJIB kirim folder yang SAMA.
-    // Jika backend mengabaikan request body kita dan tetap sign 'kainest_avatars', 
-    // maka kita harus menyesuaikan di sini. Untuk sekarang kita coba kirim sesuai target.
-    formData.append("folder", targetFolder);
+    // Gunakan folder tepat yang ditandatangani oleh backend (mis. kainest_notes/<userId>)
+    formData.append("folder", signData.folder || targetFolder);
 
     // Debug: Cek isi formData
     for (var pair of formData.entries()) {
