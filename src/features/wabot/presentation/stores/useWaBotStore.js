@@ -12,9 +12,18 @@ import {
 
 export const useWaBotStore = defineStore("wabot", () => {
   // --- STATE ---
-  const apiKey = ref(localStorage.getItem("wabot_api_key") || "");
+  // Bersihkan secret sensitif yang mungkin tersisa di localStorage dari versi lama
+  try {
+    localStorage.removeItem("wabot_admin_secret");
+    localStorage.removeItem("wabot_api_key");
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+
+  // Simpan secret & API key hanya di memori (Pinia state), tidak di localStorage
+  const apiKey = ref("");
   const baseUrl = ref(localStorage.getItem("wabot_base_url") || "");
-  const adminSecret = ref(localStorage.getItem("wabot_admin_secret") || "");
+  const adminSecret = ref("");
 
   const apiKeysList = ref([]); // State untuk list key
   const groups = ref([]);
@@ -51,13 +60,11 @@ export const useWaBotStore = defineStore("wabot", () => {
 
         if (dbSecret) {
           adminSecret.value = dbSecret;
-          localStorage.setItem("wabot_admin_secret", dbSecret);
         }
 
-        // Logic Baru: Jika di DB ada Key, pakai itu!
+        // Logic Baru: Jika di DB ada Key, pakai itu (hanya di memori)
         if (dbKey && dbKey !== apiKey.value) {
           apiKey.value = dbKey;
-          localStorage.setItem("wabot_api_key", dbKey);
         }
       }
     } catch (error) {
@@ -74,14 +81,12 @@ export const useWaBotStore = defineStore("wabot", () => {
         apiKey: key, // Kirim key juga
       });
 
-      // Update Local State
+      // Update Local State (secret & apiKey hanya di memori, bukan localStorage)
       baseUrl.value = url;
       adminSecret.value = secret;
       if (key) apiKey.value = key;
 
       localStorage.setItem("wabot_base_url", url);
-      localStorage.setItem("wabot_admin_secret", secret);
-      if (key) localStorage.setItem("wabot_api_key", key);
     } catch (error) {
       throw error;
     }
@@ -174,9 +179,8 @@ export const useWaBotStore = defineStore("wabot", () => {
 
   // 7. ACTION BARU: Select Key dari List
   async function selectApiKey(selectedKey) {
-    // Update State
+    // Update State (in-memory only)
     apiKey.value = selectedKey;
-    localStorage.setItem("wabot_api_key", selectedKey);
 
     // Simpan ke DB Kainest agar sinkron
     await saveConfigToDb(baseUrl.value, adminSecret.value, selectedKey);
@@ -187,7 +191,9 @@ export const useWaBotStore = defineStore("wabot", () => {
 
   function logout() {
     apiKey.value = "";
+    adminSecret.value = "";
     localStorage.removeItem("wabot_api_key");
+    localStorage.removeItem("wabot_admin_secret");
     groups.value = [];
     backupTargets.value = [];
   }
